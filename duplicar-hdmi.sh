@@ -114,9 +114,9 @@ modo_interno() {
   [[ -n "$interna" ]] || erro "tela interna não encontrada."
   externa="$(saida_externa || true)"
   if [[ -n "$externa" ]]; then
-    xrandr --output "$externa" --off --output "$interna" --auto --primary
+    xrandr --output "$externa" --off --output "$interna" --auto --primary --scale 1x1 --panning 0x0 --pos 0x0
   else
-    xrandr --output "$interna" --auto --primary
+    xrandr --output "$interna" --auto --primary --scale 1x1 --panning 0x0 --pos 0x0
   fi
   log "Ativa apenas a tela interna ($interna)."
 }
@@ -129,12 +129,12 @@ modo_externo() {
   modo_ext="$(resolucao_preferida "$externa")"
   if [[ -n "$interna" ]]; then
     if [[ -n "$modo_ext" ]]; then
-      xrandr --output "$interna" --off --output "$externa" --mode "$modo_ext" --primary
+      xrandr --output "$interna" --off --output "$externa" --mode "$modo_ext" --primary --scale 1x1 --panning 0x0 --pos 0x0
     else
-      xrandr --output "$interna" --off --output "$externa" --auto --primary
+      xrandr --output "$interna" --off --output "$externa" --auto --primary --scale 1x1 --panning 0x0 --pos 0x0
     fi
   else
-    xrandr --output "$externa" --auto --primary
+    xrandr --output "$externa" --auto --primary --scale 1x1 --panning 0x0 --pos 0x0
   fi
   log "Ativa apenas a tela externa ($externa)${modo_ext:+ em $modo_ext}."
 }
@@ -148,7 +148,10 @@ modo_duplicar() {
 
   modo_comum="$(resolucao_comum "$interna" "$externa" || true)"
   if [[ -n "$modo_comum" ]]; then
-    xrandr --output "$interna" --mode "$modo_comum" --primary --output "$externa" --mode "$modo_comum" --same-as "$interna"
+    # Reseta escala/transform para evitar erros ao trocar de modo.
+    xrandr --output "$interna" --scale 1x1 --transform none --output "$externa" --scale 1x1 --transform none 2>/dev/null || true
+    xrandr --output "$interna" --primary --mode "$modo_comum" --pos 0x0 \
+           --output "$externa" --mode "$modo_comum" --pos 0x0 --same-as "$interna"
     log "Telas duplicadas em ${modo_comum} ($interna = $externa)."
     return 0
   fi
@@ -169,8 +172,9 @@ modo_duplicar() {
     sx=ew/iw; sy=eh/ih; s=(sx>sy)?sx:sy; printf "%.6f", s
   }')"
 
-  xrandr --output "$externa" --mode "$modo_ext" --primary \
-         --output "$interna" --mode "$modo_int" --scale "${scale}x${scale}" --same-as "$externa"
+  xrandr --output "$interna" --scale 1x1 --transform none --output "$externa" --scale 1x1 --transform none 2>/dev/null || true
+  xrandr --output "$externa" --primary --mode "$modo_ext" --pos 0x0 \
+         --output "$interna" --mode "$modo_int" --pos 0x0 --scale "${scale}x${scale}" --same-as "$externa"
   log "Telas duplicadas (sem resolução comum). Externa: ${modo_ext}, interna: ${modo_int} com escala ${scale}."
 }
 
@@ -180,7 +184,7 @@ modo_estender() {
   externa="$(saida_externa || true)"
   [[ -n "$interna" ]] || erro "tela interna não encontrada."
   [[ -n "$externa" ]] || erro "nenhuma tela externa conectada (HDMI/DP)."
-  xrandr --output "$interna" --auto --primary --output "$externa" --auto --right-of "$interna"
+  xrandr --output "$interna" --auto --primary --scale 1x1 --panning 0x0 --pos 0x0          --output "$externa" --auto --scale 1x1 --panning 0x0 --right-of "$interna"
   log "Tela estendida: $externa à direita de $interna."
 }
 
